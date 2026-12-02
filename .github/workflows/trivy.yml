@@ -1,0 +1,89 @@
+name: Trivy CVE scan
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TRIVY_IMAGE: >-
+    aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
+jobs:
+  scan:
+    name: Scan published image digest
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out mirrored source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Resolve immutable image reference
+        id: image
+        shell: bash
+        run: |
+          set -euo pipefail
+          digest=$(cat IMAGE_DIGEST)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "reference=docker.io/dataquality/dataquier@$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Create Trivy evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          docker pull "$TRIVY_IMAGE"
+          for format in json sarif cyclonedx; do
+            case "$format" in
+              json) output=trivy.json ;;
+              sarif) output=trivy.sarif ;;
+              cyclonedx) output=trivy.cdx.json ;;
+            esac
+            docker run --rm \
+              -v "$PWD:/workspace" \
+              -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" \
+              -w /workspace \
+              "$TRIVY_IMAGE" image \
+              --scanners vuln \
+              --format "$format" \
+              --output "$output" \
+              "${{ steps.image.outputs.reference }}"
+          done
+
+      - name: Enforce no critical CVEs
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" \
+            "$TRIVY_IMAGE" image \
+            --scanners vuln \
+            --exit-code 1 \
+            --severity CRITICAL \
+            "${{ steps.image.outputs.reference }}"
+
+      - name: Upload scan evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: trivy-${{ github.sha }}
+          path: |
+            trivy.json
+            trivy.sarif
+            trivy.cdx.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish SARIF to code scanning
+        if: always() && hashFiles('trivy.sarif') != ''
+        uses: github/codeql-action/upload-sarif@bf58c2ac1f8060aa73f1225f461c80391348076a
+        with:
+          sarif_file: trivy.sarif

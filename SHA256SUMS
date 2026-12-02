@@ -1,6 +1,7 @@
+9c8fa79486a77ba3b4e7dddc5e7dfb92d60cbc40bf613664b8bbccf9da18a12b  ./.github/workflows/trivy.yml
 cc00a66a4fcb5bbcf1652f64564450c6bf2de74c9d03d2c349844599978e9331  ./Dockerfile
 d12f6f81303711b65bb0aa148e9088e0077b363b7f5ed982eeb8726e8e56bad9  ./LICENSE
-edbea9fd2b798e675c7db9fd8b0500f6c600e86bd2f3abbbe50e7eb9c60ac595  ./README.md
+53f10ffdc04a78b284e6a25f6faecf3de79c11215026769330fb45d9fd1a257a  ./README.md
 850e73b1f41e6a3d5fe5fe6421c77243fdb7d344fd9bb7064843c013f77de6fc  ./app/dataquieRLauncher/server.R
 9fda5262ce825923305e58c92549c82781a0734c78e40431fab55768dcb97ad6  ./app/dataquieRLauncher/ui.R
 fe0ff9a8c5fc42d1f4c797a7298ef54818dd31d9d9bd0c963043a91e5665eef5  ./app/dataquieRLauncher/www/index.html
